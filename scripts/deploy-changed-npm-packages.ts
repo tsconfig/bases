@@ -12,14 +12,16 @@ for (const dirEntry of Deno.readDirSync("packages")) {
 
   let upload = force;
   if (!upload) {
-    try {
-      const unpkgURL = `https://unpkg.com/@tsconfig/${dirEntry.name}/tsconfig.json`;
-      const currentJSONReq = await fetch(unpkgURL);
+    const unpkgURL = `https://unpkg.com/@tsconfig/${dirEntry.name}/tsconfig.json`;
+    const currentJSONReq = await fetch(unpkgURL);
+    if (currentJSONReq.status === 404) {
+      await currentJSONReq.body?.cancel();
+      upload = true;
+    } else if (!currentJSONReq.ok) {
+      throw new Error(`Failed to fetch ${unpkgURL}: ${currentJSONReq.status} ${currentJSONReq.statusText}`);
+    } else {
       const currentJSONTxt = await currentJSONReq.text();
       upload = currentJSONTxt !== newTSConfig;
-    } catch (error) {
-      // Not here, definitely needs to be uploaded
-      upload = true;
     }
   }
 
